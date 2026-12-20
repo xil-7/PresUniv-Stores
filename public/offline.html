@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1b2a6b" />
+    <title>Offline — PresUniv Store</title>
+    <style>
+      :root {
+        --navy: #1b2a6b;
+        --red: #d7263d;
+        --cream: #f4f1ea;
+        --ink: #171923;
+        --muted: #6f7280;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--cream);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: #fff;
+        border: 1px solid #e7e7eb;
+        border-radius: 20px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 0 12px 32px rgba(16, 27, 75, 0.08);
+      }
+      .shield {
+        width: 60px;
+        height: 68px;
+        margin: 0 auto 20px;
+        background: var(--navy);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        clip-path: polygon(50% 0, 94% 18%, 87% 75%, 50% 100%, 13% 75%, 6% 18%);
+        font-size: 32px;
+        font-weight: 800;
+        font-style: italic;
+      }
+      span {
+        display: block;
+        color: var(--red);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      h1 {
+        color: var(--navy);
+        font-size: 24px;
+        margin-bottom: 10px;
+      }
+      p {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 24px;
+      }
+      button {
+        width: 100%;
+        height: 46px;
+        border: 0;
+        border-radius: 11px;
+        background: var(--red);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover { background: var(--navy); }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="shield">P</div>
+      <span>Connection lost</span>
+      <h1>You are currently offline</h1>
+      <p>
+        PresUniv Store needs an internet connection to load live inventory, accounts, checkout, and
+        orders. Please reconnect and try again.
+      </p>
+      <button onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

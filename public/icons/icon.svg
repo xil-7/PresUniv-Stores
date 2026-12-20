@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PresUniv Store">
+  <rect width="512" height="512" rx="108" fill="#1b2a6b"/>
+  <rect x="28" y="28" width="456" height="456" rx="86" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="6"/>
+  <polygon points="256,74 410,136 385,342 256,438 127,342 102,136" fill="#ffffff"/>
+  <polygon points="256,94 390,148 368,332 256,416 144,332 122,148" fill="none" stroke="#1b2a6b" stroke-width="8"/>
+  <rect x="210" y="392" width="92" height="14" rx="7" fill="#d7263d"/>
+  <text
+    x="256"
+    y="314"
+    text-anchor="middle"
+    font-family="Poppins, Arial, sans-serif"
+    font-size="220"
+    font-weight="700"
+    font-style="italic"
+    fill="#1b2a6b"
+  >P</text>
+</svg>
