@@ -5,7 +5,7 @@
  * orders, payment proofs, or checkout responses.
  */
 
-const CACHE_NAME = 'presuniv-store-static-v1'
+const CACHE_NAME = 'presuniv-store-static-v2'
 const OFFLINE_URL = '/offline.html'
 
 const PRECACHE_ASSETS = [

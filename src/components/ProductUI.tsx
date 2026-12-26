@@ -1,5 +1,7 @@
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/Icons'
+import { getShortColorLabel, getSwatchStyle, isVariablePriceProduct } from '@/lib/colors'
 import { formatIDR } from '@/lib/format'
 import { useStore } from '@/contexts/StoreContext'
 import type { Product } from '@/types/database'
@@ -55,22 +57,54 @@ export function ProductCard({ product }: { product: Product }) {
   const navigate = useNavigate()
   const { favoriteIds, toggleFavorite } = useStore()
   const isFav = favoriteIds.includes(product.id)
-  const outOfStock = product.stock_quantity <= 0
+  const variablePrice = isVariablePriceProduct(product)
+
+  const activeVariants = useMemo(
+    () => (product.variants ?? []).filter((v) => v.is_active),
+    [product.variants],
+  )
+  const colors = useMemo(
+    () => Array.from(new Set(activeVariants.map((v) => v.color).filter(Boolean))),
+    [activeVariants],
+  )
+  const sizes = useMemo(
+    () => Array.from(new Set(activeVariants.map((v) => v.size).filter(Boolean))),
+    [activeVariants],
+  )
+  const hasApparelSizes = sizes.length > 1
+
+  const [selectedColor, setSelectedColor] = useState<string>(colors[0] || '')
+  const activeSwatch = selectedColor ? getSwatchStyle(selectedColor) : null
+  const outOfStock = !variablePrice && product.stock_quantity <= 0
+
+  const detailHref = selectedColor
+    ? `/product/${product.id}?color=${encodeURIComponent(selectedColor)}`
+    : `/product/${product.id}`
 
   return (
     <article
       className="product-card"
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() => navigate(detailHref)}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          navigate(`/product/${product.id}`)
+          navigate(detailHref)
         }
       }}
     >
-      <div className="product-photo-wrap">
+      <div
+        className="product-photo-wrap"
+        style={
+          activeSwatch && colors.length > 1
+            ? {
+                boxShadow: `inset 0 -4px 0 ${activeSwatch.ringColor}`,
+                borderColor: activeSwatch.ringColor,
+              }
+            : undefined
+        }
+      >
         <ProductImage
           imageUrl={product.image_url}
           crop={product.image_crop}
@@ -87,18 +121,88 @@ export function ProductCard({ product }: { product: Product }) {
         >
           <Icon name="heart" size={17} fill={isFav ? 'currentColor' : 'none'} />
         </button>
+
+        {activeSwatch && selectedColor && colors.length > 1 && (
+          <span
+            className="card-variant-pill"
+            title={`Selected variant: ${selectedColor}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <i
+              className="swatch-dot-mini"
+              style={{
+                background: activeSwatch.background,
+                borderColor: activeSwatch.borderColor,
+              }}
+            />
+            {getShortColorLabel(selectedColor)}
+          </span>
+        )}
+
         <span
           className={`stock-tag ${
-            outOfStock ? 'out' : product.status === 'PRE-ORDER' ? 'pre' : ''
+            variablePrice
+              ? 'varies'
+              : outOfStock
+                ? 'out'
+                : product.status === 'PRE-ORDER'
+                  ? 'pre'
+                  : ''
           }`}
         >
-          {outOfStock ? 'OUT OF STOCK' : product.status}
+          {variablePrice
+            ? 'CHECK TITLE'
+            : outOfStock
+              ? 'OUT OF STOCK'
+              : product.status}
         </span>
       </div>
+
       <div className="product-card-copy">
         <h3>{product.name}</h3>
-        <p>{product.tone || product.category?.name || 'Official Merchandise'}</p>
-        <strong>{formatIDR(product.price)}</strong>
+
+        {colors.length > 0 ? (
+          <div
+            className="card-swatch-row"
+            onClick={(e) => e.stopPropagation()}
+            role="group"
+            aria-label={`Color options for ${product.name}`}
+          >
+            <div className="card-swatches">
+              {colors.map((c) => {
+                const sw = getSwatchStyle(c)
+                const active = selectedColor === c
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`card-swatch-btn ${active ? 'active' : ''}`}
+                    style={{
+                      background: sw.background,
+                      borderColor: active ? sw.ringColor : sw.borderColor,
+                    }}
+                    title={c}
+                    aria-label={`Select color ${c}`}
+                    aria-pressed={active}
+                    onClick={() => setSelectedColor(c)}
+                  />
+                )
+              })}
+            </div>
+            <span className="card-swatch-label">
+              {getShortColorLabel(selectedColor || colors[0])}
+            </span>
+          </div>
+        ) : (
+          <p>{product.tone || product.category?.name || 'Official Merchandise'}</p>
+        )}
+
+        <div className="card-price-row">
+          <strong>{variablePrice ? 'Price varies by title' : formatIDR(product.price)}</strong>
+          {hasApparelSizes && (
+            <span className="card-size-meta">{sizes.join(' · ')}</span>
+          )}
+        </div>
       </div>
     </article>
   )
@@ -202,11 +306,11 @@ export function SupabaseConfigNotice() {
     <div className="config-notice" role="status">
       <Icon name="info" size={20} />
       <div>
-        <b>Supabase backend not yet connected</b>
+        <b>Previewing local catalogue</b>
         <p>
           Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in{' '}
-          <code>.env</code>, then run the SQL migrations in <code>supabase/</code> to load live
-          products, authentication, orders, and storage.
+          <code>.env</code> and run the SQL files in <code>supabase/</code> to sync live inventory,
+          accounts, checkout, and orders.
         </p>
       </div>
     </div>

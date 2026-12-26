@@ -27,6 +27,36 @@ export function ShopPage() {
   const [status, setStatus] = useState(initialStatus)
   const [query, setQuery] = useState(initialQuery)
   const [sort, setSort] = useState(initialSort)
+  const [colorFilter, setColorFilter] = useState('All')
+  const [sizeFilter, setSizeFilter] = useState('All')
+
+  const availableColors = useMemo(() => {
+    const set = new Set<string>()
+    for (const p of products) {
+      for (const v of p.variants ?? []) {
+        if (v.is_active && v.color) set.add(v.color)
+      }
+    }
+    return Array.from(set).sort()
+  }, [products])
+
+  const availableSizes = useMemo(() => {
+    const order = ['S', 'M', 'L', 'XL', 'One size', 'One size / adjustable', 'Set']
+    const set = new Set<string>()
+    for (const p of products) {
+      for (const v of p.variants ?? []) {
+        if (v.is_active && v.size) set.add(v.size)
+      }
+    }
+    return Array.from(set).sort((a, b) => {
+      const ia = order.indexOf(a)
+      const ib = order.indexOf(b)
+      if (ia === -1 && ib === -1) return a.localeCompare(b)
+      if (ia === -1) return 1
+      if (ib === -1) return -1
+      return ia - ib
+    })
+  }, [products])
 
   useEffect(() => {
     setCategorySlug(searchParams.get('category') || 'all')
@@ -53,6 +83,14 @@ export function ShopPage() {
         return p.category?.slug === categorySlug || p.category?.name.toLowerCase() === categorySlug.toLowerCase()
       })
       .filter((p) => status === 'All' || p.status === status)
+      .filter((p) => {
+        if (colorFilter === 'All') return true
+        return (p.variants ?? []).some((v) => v.is_active && v.color === colorFilter)
+      })
+      .filter((p) => {
+        if (sizeFilter === 'All') return true
+        return (p.variants ?? []).some((v) => v.is_active && v.size === sizeFilter)
+      })
       .filter(
         (p) =>
           !q ||
@@ -62,12 +100,12 @@ export function ShopPage() {
           (p.category?.name || '').toLowerCase().includes(q),
       )
       .sort((a, b) => {
-        if (sort === 'price_asc') return a.price - b.price
+        if (sort === 'price_asc') return (a.price || Number.MAX_SAFE_INTEGER) - (b.price || Number.MAX_SAFE_INTEGER)
         if (sort === 'price_desc') return b.price - a.price
         if (sort === 'newest') return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         return b.popularity_score - a.popularity_score
       })
-  }, [products, categorySlug, status, query, sort])
+  }, [products, categorySlug, status, colorFilter, sizeFilter, query, sort])
 
   return (
     <div className="screen with-nav">
@@ -173,6 +211,51 @@ export function ShopPage() {
                 <option value="price_desc">Price: High to Low</option>
               </select>
             </label>
+          </div>
+
+          <div className="secondary-filter-row">
+            <label className="mini-select">
+              <span>Color</span>
+              <select
+                value={colorFilter}
+                onChange={(e) => setColorFilter(e.target.value)}
+                aria-label="Filter by color"
+              >
+                <option value="All">All colors</option>
+                {availableColors.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label className="mini-select">
+              <span>Size</span>
+              <select
+                value={sizeFilter}
+                onChange={(e) => setSizeFilter(e.target.value)}
+                aria-label="Filter by size"
+              >
+                <option value="All">All sizes</option>
+                {availableSizes.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            {(colorFilter !== 'All' || sizeFilter !== 'All' || status !== 'All' || categorySlug !== 'all' || query) && (
+              <button
+                type="button"
+                className="clear-filters-btn"
+                onClick={() => {
+                  setQuery('')
+                  setCategorySlug('all')
+                  setStatus('All')
+                  setColorFilter('All')
+                  setSizeFilter('All')
+                  setSearchParams({})
+                }}
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         </div>
 

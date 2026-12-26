@@ -44,7 +44,7 @@ export function HomePage() {
     { label: 'Custom Merch', to: '/custom' },
     { label: 'My Orders', to: '/orders' },
     { label: 'Vouchers', to: '/vouchers' },
-    { label: 'Academic', to: '/shop?category=academic' },
+    { label: 'Academic', to: '/shop?category=academic-supplies' },
   ]
 
   const featuredProducts = products.filter((p) => p.is_featured).slice(0, 8)
@@ -165,8 +165,8 @@ export function HomePage() {
         {categories.length > 0 && (
           <section className="home-section">
             <SectionHead title="Shop by category" action="See all" to="/shop" />
-            <div className="category-row">
-              {categories.slice(0, 4).map((cat) => (
+            <div className="category-row category-row-5">
+              {categories.map((cat) => (
                 <Link
                   key={cat.id}
                   to={`/shop?category=${encodeURIComponent(cat.slug)}`}

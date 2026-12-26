@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { CATALOGUE_CATEGORIES, CATALOGUE_PRODUCTS } from '@/data/catalogue'
 import {
   addFavorite,
   fetchCategories,
@@ -29,6 +30,7 @@ interface StoreContextValue {
   catalogError: string | null
   isOnline: boolean
   isConfigured: boolean
+  usingFallbackCatalog: boolean
   refreshCatalog: () => Promise<void>
   refreshSettings: () => Promise<void>
   refreshFavorites: () => Promise<void>
@@ -68,6 +70,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [unreadNotifications, setUnreadNotifications] = useState(0)
   const [loadingCatalog, setLoadingCatalog] = useState(true)
   const [catalogError, setCatalogError] = useState<string | null>(null)
+  const [usingFallbackCatalog, setUsingFallbackCatalog] = useState(false)
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   )
@@ -104,6 +107,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refreshCatalog = useCallback(async () => {
     if (!isSupabaseConfigured) {
+      setCategories(CATALOGUE_CATEGORIES)
+      setProducts(CATALOGUE_PRODUCTS)
+      setUsingFallbackCatalog(true)
       setLoadingCatalog(false)
       setCatalogError(null)
       return
@@ -116,10 +122,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         fetchProducts(false),
         fetchStoreSettings(),
       ])
-      setCategories(cats)
-      setProducts(prods)
+      if (prods.length > 0) {
+        setCategories(cats.length > 0 ? cats : CATALOGUE_CATEGORIES)
+        setProducts(prods)
+        setUsingFallbackCatalog(false)
+      } else {
+        setCategories(CATALOGUE_CATEGORIES)
+        setProducts(CATALOGUE_PRODUCTS)
+        setUsingFallbackCatalog(true)
+      }
       setStoreSettings(settings)
     } catch (err) {
+      setCategories(CATALOGUE_CATEGORIES)
+      setProducts(CATALOGUE_PRODUCTS)
+      setUsingFallbackCatalog(true)
       setCatalogError(getFriendlyError(err))
     } finally {
       setLoadingCatalog(false)
@@ -212,6 +228,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       catalogError,
       isOnline,
       isConfigured: isSupabaseConfigured,
+      usingFallbackCatalog,
       refreshCatalog,
       refreshSettings,
       refreshFavorites,
@@ -230,6 +247,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       loadingCatalog,
       catalogError,
       isOnline,
+      usingFallbackCatalog,
       refreshCatalog,
       refreshSettings,
       refreshFavorites,

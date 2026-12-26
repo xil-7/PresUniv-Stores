@@ -54,6 +54,9 @@ function writeGuestCart(items: StoredGuestItem[]) {
   }
 }
 
+const isUuid = (value: string | null | undefined) =>
+  Boolean(value && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   const { products, showToast } = useStore()
@@ -61,18 +64,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false)
 
   const refreshCart = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) {
-      setItems([])
-      return
-    }
-
-    if (user) {
+    if (user && isSupabaseConfigured && supabase) {
       setLoading(true)
       try {
-        // Merge any guest cart entries into the authenticated user's DB cart
+        // Merge only real UUID guest cart entries into the authenticated user's DB cart
         const guest = readGuestCart()
+        const localOnly: StoredGuestItem[] = []
         if (guest.length > 0) {
           for (const g of guest) {
+            if (!isUuid(g.product_id)) {
+              localOnly.push(g)
+              continue
+            }
             const { data: existing } = await supabase
               .from('cart_items')
               .select('id, quantity')
@@ -91,14 +94,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               await supabase.from('cart_items').insert({
                 user_id: user.id,
                 product_id: g.product_id,
-                variant_id: g.variant_id,
+                variant_id: isUuid(g.variant_id) ? g.variant_id : null,
                 selected_size: g.selected_size,
                 selected_color: g.selected_color,
                 quantity: Math.min(99, g.quantity),
               })
             }
           }
-          writeGuestCart([])
+          writeGuestCart(localOnly)
         }
 
         const { data, error } = await supabase
@@ -124,7 +127,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               product: row.product as Product,
             }
           })
-        setItems(mapped)
+        // Include any local fallback-catalogue items stored in localStorage
+        const fallbackEntries: CartEntry[] = []
+        for (const g of localOnly) {
+          const product = products.find((p) => p.id === g.product_id)
+          if (!product) continue
+          fallbackEntries.push({
+            key: makeCartKey(g.product_id, g.selected_size, g.selected_color),
+            product_id: g.product_id,
+            variant_id: g.variant_id,
+            selected_size: g.selected_size,
+            selected_color: g.selected_color,
+            quantity: g.quantity,
+            product,
+          })
+        }
+        setItems([...mapped, ...fallbackEntries])
       } catch (err) {
         showToast(getFriendlyError(err), 'error')
       } finally {
@@ -133,7 +151,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
-    // Guest cart resolved against live catalog products
+    // Guest or local-catalogue cart resolved against current catalog products
     const guest = readGuestCart()
     const resolved: CartEntry[] = []
     for (const g of guest) {
@@ -170,10 +188,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       color: string
       quantity: number
     }) => {
-      if (!isSupabaseConfigured || !supabase) {
-        showToast('Connect Supabase to use the shopping cart.', 'info')
-        return
-      }
       const maxStock = variant ? variant.stock_quantity : product.stock_quantity
       if (maxStock <= 0) {
         showToast('This item is currently out of stock.', 'error')
@@ -183,7 +197,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const cleanColor = color || product.tone || 'Default'
       const key = makeCartKey(product.id, cleanSize, cleanColor)
 
-      if (user) {
+      if (user && isSupabaseConfigured && supabase && isUuid(product.id)) {
         const existing = items.find((i) => i.key === key)
         const nextQty = Math.min(maxStock, (existing?.quantity || 0) + quantity)
         if (existing?.id) {

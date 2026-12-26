@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useStore } from '@/contexts/StoreContext'
 import { fetchUserVouchers, fetchVouchers } from '@/lib/api'
+import { getShortColorLabel, getSwatchStyle } from '@/lib/colors'
 import { calculateVoucherDiscount, formatIDR } from '@/lib/format'
 import { usePageMeta } from '@/lib/usePageMeta'
 import type { Voucher } from '@/types/database'
@@ -99,7 +100,7 @@ export function CartPage() {
               return (
                 <article className="cart-item" key={item.key}>
                   <Link
-                    to={`/product/${item.product.id}`}
+                    to={`/product/${item.product.id}?color=${encodeURIComponent(item.selected_color)}`}
                     className="cart-product-link"
                     aria-label={`Open ${item.product.name}`}
                   >
@@ -117,12 +118,28 @@ export function CartPage() {
                         {item.product.status}
                       </span>
                       <h3>{item.product.name}</h3>
-                      <p>
-                        {item.selected_size !== 'One size' ? `Size ${item.selected_size} · ` : ''}
-                        {item.selected_color}
-                      </p>
-                      <strong>{formatIDR(item.product.price)}</strong>
-                      <small>{maxStock > 0 ? `${maxStock} in stock` : 'Out of stock'}</small>
+                      <div className="cart-variant-chips">
+                        <span className="cart-variant-chip">
+                          <i
+                            className="swatch-dot-mini"
+                            style={{
+                              background: getSwatchStyle(item.selected_color).background,
+                              borderColor: getSwatchStyle(item.selected_color).borderColor,
+                            }}
+                          />
+                          {getShortColorLabel(item.selected_color)}
+                        </span>
+                        <span className="cart-variant-chip">
+                          Size: {item.selected_size}
+                        </span>
+                        <span className="cart-variant-chip">
+                          Qty: {item.quantity}
+                        </span>
+                      </div>
+                      <strong>{formatIDR(item.product.price * item.quantity)}</strong>
+                      <small>
+                        {formatIDR(item.product.price)} each · {maxStock > 0 ? `${maxStock} in stock` : 'Out of stock'}
+                      </small>
                     </div>
                   </Link>
                   <button

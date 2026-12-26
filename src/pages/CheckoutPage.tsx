@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useStore } from '@/contexts/StoreContext'
 import { createOrder, fetchUserVouchers, fetchVouchers } from '@/lib/api'
+import { getShortColorLabel, getSwatchStyle } from '@/lib/colors'
 import { calculateVoucherDiscount, formatIDR, getFriendlyError } from '@/lib/format'
 import { usePageMeta } from '@/lib/usePageMeta'
 import type { FulfillmentMethod, Voucher } from '@/types/database'
@@ -129,6 +130,13 @@ export function CheckoutPage() {
     }
     if (fulfillment === 'delivery' && shippingAddress.trim().length < 8) {
       setFormError('Please enter a complete delivery address.')
+      return
+    }
+
+    if (items.some((item) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.product_id))) {
+      setFormError(
+        'Your cart contains local preview items. Run the updated supabase/seed.sql in Supabase SQL Editor and refresh the page before placing a live order.',
+      )
       return
     }
 
@@ -362,8 +370,16 @@ export function CheckoutPage() {
                       <div>
                         <b>{item.product.name}</b>
                         <p>
-                          {item.selected_size !== 'One size' ? `${item.selected_size} · ` : ''}
-                          {item.selected_color} · Qty {item.quantity}
+                          <i
+                            className="swatch-dot-mini"
+                            style={{
+                              background: getSwatchStyle(item.selected_color).background,
+                              borderColor: getSwatchStyle(item.selected_color).borderColor,
+                              marginRight: 5,
+                              verticalAlign: 'middle',
+                            }}
+                          />
+                          {getShortColorLabel(item.selected_color)} · Size {item.selected_size} · Qty {item.quantity}
                         </p>
                       </div>
                       <strong>{formatIDR(item.product.price * item.quantity)}</strong>
