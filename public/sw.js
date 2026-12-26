@@ -5,7 +5,7 @@
  * orders, payment proofs, or checkout responses.
  */
 
-const CACHE_NAME = 'presuniv-store-static-v2'
+const CACHE_NAME = 'presuniv-store-static-v3'
 const OFFLINE_URL = '/offline.html'
 
 const PRECACHE_ASSETS = [
@@ -16,8 +16,6 @@ const PRECACHE_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
-  '/assets/presuniv-hero.png',
-  '/assets/presuniv-products.png',
 ]
 
 const PRIVATE_ROUTE_PREFIXES = [
@@ -40,7 +38,6 @@ const PRIVATE_ROUTE_PREFIXES = [
 ]
 
 function isPrivateOrDynamicRequest(url) {
-  // Never cache cross-origin API calls (e.g. Supabase)
   if (url.origin !== self.location.origin) return true
   if (url.hostname.includes('supabase.co')) return true
   if (PRIVATE_ROUTE_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return true
@@ -73,30 +70,52 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
 
-  // Always bypass cache for auth, Supabase, private pages, and API calls
+  // Ignore cross-origin and authenticated requests (e.g. Supabase)
+  if (url.origin !== self.location.origin) return
   if (request.headers.get('authorization') || url.searchParams.has('token')) return
 
-  // Navigation requests: network-first, fallback to offline page if unreachable
+  // Ignore Chrome's only-if-cached requests during dev/reload edge cases
+  if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return
+
+  // Navigation requests: network-first with safe URL fetch, fallback to offline page only when unreachable
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => {
-        const cache = await caches.open(CACHE_NAME)
-        return (await cache.match(OFFLINE_URL)) || Response.error()
-      }),
+      fetch(request.url, { credentials: 'same-origin', cache: 'no-cache' })
+        .catch(() => fetch(request))
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME)
+          return (await cache.match(OFFLINE_URL)) || Response.error()
+        }),
     )
     return
   }
 
-  // Never cache private or cross-origin requests
+  // Never cache private routes
   if (isPrivateOrDynamicRequest(url)) return
 
-  // Static same-origin assets (JS, CSS, images, icons, fonts): cache-first with network fallback
-  const isStaticAsset =
+  // JS/CSS/manifest: network-first so new Vercel deploys show up immediately
+  if (/\.(?:js|css|webmanifest)$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+          }
+          return response
+        })
+        .catch(() => caches.match(request)),
+    )
+    return
+  }
+
+  // Images, icons, fonts: cache-first with background refresh
+  const isMediaAsset =
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
-    /\.(?:js|css|png|jpg|jpeg|webp|svg|ico|woff2?|webmanifest)$/i.test(url.pathname)
+    /\.(?:png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname)
 
-  if (!isStaticAsset) return
+  if (!isMediaAsset) return
 
   event.respondWith(
     caches.match(request).then((cached) => {
