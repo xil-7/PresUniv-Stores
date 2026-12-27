@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: params.email.trim(),
         password: params.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: `${window.location.origin}/profile`,
           data: {
             full_name: params.fullName.trim(),
             phone: params.phone.trim(),

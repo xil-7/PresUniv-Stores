@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/Icons'
 import { Logo, SupabaseConfigNotice } from '@/components/ProductUI'
@@ -14,7 +14,7 @@ export function AuthPage({
 }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const { signIn, signUp, sendPasswordReset, updatePassword, isConfigured } = useAuth()
+  const { user, loading, signIn, signUp, sendPasswordReset, updatePassword, isConfigured } = useAuth()
   const { showToast } = useStore()
 
   const titles = {
@@ -37,6 +37,13 @@ export function AuthPage({
   const [successMessage, setSuccessMessage] = useState('')
 
   const fromPath = (location.state as { from?: string } | null)?.from || '/profile'
+
+  // Automatically redirect to the signed-in account page after email confirmation or existing session
+  useEffect(() => {
+    if (!loading && user && (mode === 'login' || mode === 'register')) {
+      navigate(fromPath, { replace: true })
+    }
+  }, [loading, user, mode, fromPath, navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -67,7 +74,7 @@ export function AuthPage({
         const res = await signUp({ email, password, fullName, phone, studentId })
         if (res.needsEmailConfirmation) {
           setSuccessMessage(
-            'Account created! Please check your email inbox and confirm your email address before logging in.',
+            'Account created! Please check your email inbox and click the confirmation link to activate your account and go to your profile.',
           )
         } else {
           showToast('Account created successfully!', 'success')

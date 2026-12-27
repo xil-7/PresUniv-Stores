@@ -115,8 +115,10 @@ Verify these appear under **Supabase Dashboard → Storage**.
 In **Supabase Dashboard → Authentication → URL Configuration**, add:
 - **Site URL**: Your production URL (e.g. `https://presuniv-store.vercel.app`)
 - **Redirect URLs**:
+  - `http://localhost:5173/profile`
   - `http://localhost:5173/login`
   - `http://localhost:5173/reset-password`
+  - `https://your-domain.vercel.app/profile`
   - `https://your-domain.vercel.app/login`
   - `https://your-domain.vercel.app/reset-password`
 
