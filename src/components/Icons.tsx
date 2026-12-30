@@ -198,6 +198,14 @@ export const iconPaths: Record<string, ReactNode> = {
       <path d="M12 9v4M12 17h.01" />
     </>
   ),
+  chevronDown: <path d="m6 9 6 6 6-6" />,
+  menu: (
+    <>
+      <path d="M4 6h16" />
+      <path d="M4 12h16" />
+      <path d="M4 18h16" />
+    </>
+  ),
 }
 
 export function Icon({

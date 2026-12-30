@@ -35,17 +35,21 @@
         box-shadow: 0 12px 32px rgba(16, 27, 75, 0.08);
       }
       .shield {
-        width: 60px;
-        height: 68px;
+        width: 72px;
+        height: 72px;
         margin: 0 auto 20px;
-        background: var(--navy);
-        color: #fff;
+        background: #ffffff;
+        border: 1px solid #e7e7eb;
+        border-radius: 16px;
+        padding: 6px;
         display: grid;
         place-items: center;
-        clip-path: polygon(50% 0, 94% 18%, 87% 75%, 50% 100%, 13% 75%, 6% 18%);
-        font-size: 32px;
-        font-weight: 800;
-        font-style: italic;
+      }
+      .shield img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
       }
       span {
         display: block;
@@ -83,7 +87,9 @@
   </head>
   <body>
     <main class="card">
-      <div class="shield">P</div>
+      <div class="shield">
+        <img src="/assets/presuniv-store-emblem.png" alt="PresUniv Store emblem" />
+      </div>
       <span>Connection lost</span>
       <h1>You are currently offline</h1>
       <p>

@@ -79,6 +79,7 @@ export function AdminDashboardPage() {
   const { showToast, refreshCatalog, refreshSettings, storeSettings } = useStore()
 
   const [tab, setTab] = useState<AdminTab>('overview')
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -439,24 +440,60 @@ export function AdminDashboardPage() {
     (o) => orderFilter === 'all' || o.order_status === orderFilter || o.payment_status === orderFilter,
   )
 
+  const activeNavItem = NAV_ITEMS.find((n) => n.id === tab) ?? NAV_ITEMS[0]
+
+  const selectTab = (next: AdminTab) => {
+    setTab(next)
+    setMobileNavOpen(false)
+  }
+
   return (
     <div className="screen admin-screen">
       <div className="page-container admin-layout">
         <aside className="admin-sidebar">
           <div className="admin-sidebar-head">
-            <Icon name="shield" size={22} />
-            <div>
+            <div className="admin-brand-emblem">
+              <img
+                src="/assets/presuniv-store-emblem.png"
+                alt="PresUniv Store emblem"
+                className="logo-emblem-img"
+              />
+            </div>
+            <div className="admin-sidebar-title">
               <b>Admin Panel</b>
               <small>PresUniv Store</small>
             </div>
           </div>
-          <nav className="admin-nav">
+
+          <button
+            type="button"
+            className={`admin-mobile-menu-btn ${mobileNavOpen ? 'open' : ''}`}
+            aria-expanded={mobileNavOpen}
+            aria-controls="admin-nav-panel"
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+          >
+            <span className="admin-mobile-menu-current">
+              <Icon name={activeNavItem.icon} size={18} />
+              <span>{activeNavItem.label}</span>
+            </span>
+            <span className="admin-mobile-menu-toggle">
+              <small>{mobileNavOpen ? 'Close' : 'Menu'}</small>
+              <Icon name="chevronDown" size={18} />
+            </span>
+          </button>
+
+          <nav
+            id="admin-nav-panel"
+            aria-label="Admin navigation"
+            className={`admin-nav ${mobileNavOpen ? 'open' : ''}`}
+          >
             {NAV_ITEMS.map((item) => (
               <button
                 type="button"
                 key={item.id}
                 className={tab === item.id ? 'active' : ''}
-                onClick={() => setTab(item.id)}
+                aria-current={tab === item.id ? 'page' : undefined}
+                onClick={() => selectTab(item.id)}
               >
                 <Icon name={item.icon} size={18} />
                 <span>{item.label}</span>
@@ -670,20 +707,22 @@ export function AdminDashboardPage() {
                                         }))
                                       }
                                     />
-                                    <button
-                                      type="button"
-                                      className="btn-verify"
-                                      onClick={() => void handleReviewProof(proof.id, 'verified')}
-                                    >
-                                      Verify
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn-reject"
-                                      onClick={() => void handleReviewProof(proof.id, 'rejected')}
-                                    >
-                                      Reject
-                                    </button>
+                                    <div className="admin-proof-btns">
+                                      <button
+                                        type="button"
+                                        className="btn-verify"
+                                        onClick={() => void handleReviewProof(proof.id, 'verified')}
+                                      >
+                                        Verify
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn-reject"
+                                        onClick={() => void handleReviewProof(proof.id, 'rejected')}
+                                      >
+                                        Reject
+                                      </button>
+                                    </div>
                                   </div>
                                 )}
                               </div>

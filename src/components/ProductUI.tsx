@@ -10,7 +10,11 @@ export function Logo({ light = false }: { light?: boolean }) {
   return (
     <div className="logo-lockup">
       <div className={`logo-mark ${light ? 'light' : ''}`}>
-        <span>P</span>
+        <img
+          src="/assets/presuniv-store-emblem.png"
+          alt="PresUniv Store emblem"
+          className="logo-emblem-img"
+        />
       </div>
       <div className={light ? 'text-white' : 'text-navy'}>
         <strong>PresUniv</strong>
